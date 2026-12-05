@@ -184,12 +184,6 @@ def train(model, scope_model, dataloader, dataset, device, optimizer, criterion,
         loss.backward(torch.ones_like(loss))
         optimizer.step()
         # get the loss:
-        # multiple GPUs:
-        if torch.cuda.device_count() > 1:
-            loss = loss.mean()  
-            ce_loss = ce_loss.mean()
-            kl_loss = kl_loss.mean()
-
         running_loss += loss.item()
         # kl_divergence:
         kl_avg_loss += kl_loss.item()
@@ -293,12 +287,6 @@ def validate(model, scope_model, dataloader, dataset, device, criterion):
             ce_loss = criterion(prediction, scope_prediction.detach()).div(batch_size)
             # beta-vae:
             loss = ce_loss #+ BETA*kl_loss
-            # multiple GPUs:
-            if torch.cuda.device_count() > 1:
-                loss = loss.mean()
-                ce_loss = ce_loss.mean()
-                kl_loss = kl_loss.mean()
-
             # get the loss:
             running_loss += loss.item()
             # kl_divergence:
@@ -345,21 +333,20 @@ def main(argv):
     if not os.path.exists(odir):
         os.makedirs(odir)
 
-    # set the device to use GPU if available:
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cpu")
 
     print('...Start reading data...')
     ### training data ###
     # training set and training data loader
     train_dataset = VaeTestDataset(pTrain, 'train')
     train_dataloader = torch.utils.data.DataLoader(train_dataset, batch_size=BATCH_SIZE, num_workers=4, \
-                                                   shuffle=True, drop_last=True, pin_memory=True)
+                                                   shuffle=True, drop_last=True)
 
     ### validation data ###
     # validation set and validation data loader
     dev_dataset = VaeTestDataset(pDev, 'test')
     dev_dataloader = torch.utils.data.DataLoader(dev_dataset, batch_size=BATCH_SIZE, num_workers=2, \
-                                                 shuffle=True, drop_last=True, pin_memory=True)
+                                                 shuffle=True, drop_last=True)
 
     # instantiate a model:
     scope_model = scope(input_channels=NUM_INPUT_CHANNELS,
@@ -375,7 +362,7 @@ def main(argv):
     # load the weights
     #
     scope_mdl_path = './model/scope_model.pth'
-    checkpoint = torch.load(scope_mdl_path, map_location=device)
+    checkpoint = torch.load(scope_mdl_path, map_location='cpu')
     scope_model.load_state_dict(checkpoint['model'])
 
     # instantiate a model:
@@ -401,7 +388,7 @@ def main(argv):
 
     # if there are trained models, continue training:
     if os.path.exists(mdl_path):
-        checkpoint = torch.load(mdl_path)
+        checkpoint = torch.load(mdl_path, map_location='cpu')
         model.load_state_dict(checkpoint['model'])
         optimizer.load_state_dict(checkpoint['optimizer'])
         start_epoch = checkpoint['epoch']
@@ -410,12 +397,6 @@ def main(argv):
         start_epoch = 0
         print('No trained models, restart training')
 
-    # multiple GPUs:
-    if torch.cuda.device_count() > 1:
-        print("Let's use 2 of total", torch.cuda.device_count(), "GPUs!")
-        # dim = 0 [30, xxx] -> [10, ...], [10, ...], [10, ...] on 3 GPUs
-        model = nn.DataParallel(model) #, device_ids=[0, 1])
-    # moves the model to device (cpu in our case so no change):
     model.to(device)
 
     # tensorboard writer:
@@ -460,20 +441,14 @@ def main(argv):
         
         # save the model:
         if(epoch % 10 == 0):
-            if torch.cuda.device_count() > 1: # multiple GPUS: 
-                state = {'model':model.module.state_dict(), 'optimizer':optimizer.state_dict(), 'epoch':epoch}
-            else:
-                state = {'model':model.state_dict(), 'optimizer':optimizer.state_dict(), 'epoch':epoch}
+            state = {'model':model.state_dict(), 'optimizer':optimizer.state_dict(), 'epoch':epoch}
             path='./model/model' + str(epoch) +'.pth'
             torch.save(state, path)
 
         epoch_num = epoch
 
     # save the final model
-    if torch.cuda.device_count() > 1: # multiple GPUS: 
-        state = {'model':model.module.state_dict(), 'optimizer':optimizer.state_dict(), 'epoch':epoch_num}
-    else:
-        state = {'model':model.state_dict(), 'optimizer':optimizer.state_dict(), 'epoch':epoch_num}
+    state = {'model':model.state_dict(), 'optimizer':optimizer.state_dict(), 'epoch':epoch_num}
     torch.save(state, mdl_path)
 
     # exit gracefully

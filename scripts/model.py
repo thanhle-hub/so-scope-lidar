@@ -32,7 +32,7 @@ NEW_LINE = "\n"
 IMG_SIZE = 64 #400
 Z_SIZE = 256*2
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+device = torch.device("cpu")
 
 #-----------------------------------------------------------------------------
 #
@@ -50,10 +50,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # the results deterministic
 #
 def set_seed(seed):
-    #torch.manual_seed(seed)
-    #torch.cuda.manual_seed_all(seed)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    torch.manual_seed(seed)
     #random.seed(seed)
     #os.environ['PYTHONHASHSEED'] = str(seed)
 #

@@ -102,8 +102,7 @@ def main(argv):
     mdl_path = argv[0]
     fImg = argv[1]
 
-    # set the device to use GPU if available:
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cpu")
 
     # get array of the data
     # data: [[0, 1, ... 26], [27, 28, ...] ...]
@@ -131,7 +130,7 @@ def main(argv):
 
     # load the weights
     #
-    checkpoint = torch.load(mdl_path, map_location=device)
+    checkpoint = torch.load(mdl_path, map_location='cpu')
     model.load_state_dict(checkpoint['model'])
 
     # for each batch in increments of batch size:
@@ -209,44 +208,59 @@ def main(argv):
                 inputs_samples = input_binary_maps
 
                 for t in range(T):  
-                    prediction, kl_loss = model(inputs_samples)
+                    prediction = model(inputs_samples)
                     prediction = prediction.reshape(-1,1,1,IMG_SIZE,IMG_SIZE)
                     inputs_samples = torch.cat([inputs_samples[:,1:], prediction], dim=1)
 
                 prediction_maps[j, 0] = prediction.squeeze()
 
-            # display input occupancy map:
-            fig = plt.figure(figsize=(8, 1))
-            for m in range(SEQ_LEN):   
-                # display the mask of occupancy grids:
-                a = fig.add_subplot(1,10,m+1)
-                mask = mask_binary_maps[0, m]
-                input_grid = make_grid(mask.detach().cpu())
-                input_image = input_grid.permute(1, 2, 0)
-                plt.imshow(input_image)
-                plt.xticks([])
-                plt.yticks([])
-                fontsize = 8
-                input_title = "n=" + str(m+1)
-                a.set_title(input_title, fontdict={'fontsize': fontsize})
-            input_img_name = "./output/mask" + str(i)+ ".jpg"
-            plt.savefig(input_img_name)
+#            # display input occupancy map:
+#            fig = plt.figure(figsize=(8, 1))
+#            for m in range(SEQ_LEN):   
+#                # display the mask of occupancy grids:
+#                a = fig.add_subplot(1,10,m+1)
+#                mask = mask_binary_maps[0, m]
+#                input_grid = make_grid(mask.detach().cpu())
+#                input_image = input_grid.permute(1, 2, 0)
+#                plt.imshow(input_image)
+#                plt.xticks([])
+#                plt.yticks([])
+#                fontsize = 8
+#                input_title = "n=" + str(m+1)
+#                a.set_title(input_title, fontdict={'fontsize': fontsize})
+#            input_img_name = "./output/mask" + str(i)+ ".jpg"
+#            plt.savefig(input_img_name)
 
-            fig = plt.figure(figsize=(8, 1))
-            for m in range(SEQ_LEN):   
-                # display the mask of occupancy grids:
-                a = fig.add_subplot(1,10,m+1)
-                pred = prediction_maps[m]
-                input_grid = make_grid(pred.detach().cpu())
-                input_image = input_grid.permute(1, 2, 0)
-                plt.imshow(input_image)
-                plt.xticks([])
-                plt.yticks([])
-                input_title = "n=" + str(m+1)
-                a.set_title(input_title, fontdict={'fontsize': fontsize})
-            input_img_name = "./output/pred" + str(i)+ ".jpg"
-            plt.savefig(input_img_name)
-            plt.show()
+#            fig = plt.figure(figsize=(8, 1))
+#            for m in range(SEQ_LEN):   
+#                # display the mask of occupancy grids:
+#                a = fig.add_subplot(1,10,m+1)
+#                pred = prediction_maps[m]
+#                input_grid = make_grid(pred.detach().cpu())
+#                input_image = input_grid.permute(1, 2, 0)
+#                plt.imshow(input_image)
+#                plt.xticks([])
+#                plt.yticks([])
+#                input_title = "n=" + str(m+1)
+#                a.set_title(input_title, fontdict={'fontsize': fontsize})
+#            input_img_name = "./output/mask" + str(i)+ ".jpg"
+#            plt.savefig(input_img_name)
+
+#            fig = plt.figure(figsize=(8, 1))
+#            for m in range(SEQ_LEN):   
+#                # display the mask of occupancy grids:
+#                a = fig.add_subplot(1,10,m+1)
+#                pred = prediction_maps[m]
+#                input_grid = make_grid(pred.detach().cpu())
+#                input_image = input_grid.permute(1, 2, 0)
+#                plt.imshow(input_image)
+#                plt.xticks([])
+#                plt.yticks([])
+#                input_title = "n=" + str(m+1)
+#                a.set_title(input_title, fontdict={'fontsize': fontsize})
+#            input_img_name = "./output/mask" + str(i)+ ".jpg"
+#            plt.savefig(input_img_name)
+#            plt.show()
 
             print(i)
         

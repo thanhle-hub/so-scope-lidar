@@ -4,7 +4,7 @@ N-D Bresenham line algo
 """
 import torch
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+device = torch.device("cpu")
 
 def _bresenhamline_nslope(slope):
     """
